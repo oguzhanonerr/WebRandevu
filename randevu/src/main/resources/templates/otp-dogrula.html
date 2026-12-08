@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments.html::bas('Sms Doğrulama')}"></head>
+<body class="login-body">
+
+<!-- ÜST: Kurum bilgileri -->
+<header class="login-hero">
+    <img class="hero-logo" data-kurum-logo th:src="@{/img/logo.svg}" alt="Kurum logosu">
+    <h1 class="hero-title" th:text="${@kurum.ad}">Örnek Sağlık Merkezi</h1>
+    <p class="hero-sub" th:text="${@kurum.altBaslik}">Online Randevu Sistemi</p>
+</header>
+
+<!-- ORTA: SMS doğrulama -->
+<main class="login-main">
+    <section class="login-card sms-kart"
+             aria-labelledby="smsBaslik"
+             th:data-kalan="${kalanSaniye}"
+             th:data-toplam="${toplamSaniye}"
+             th:data-tekrar="${tekrarKalanSaniye}"
+             th:data-login-url="@{/login}">
+
+        <div class="sms-ikon" aria-hidden="true"><i class="bi bi-chat-dots"></i></div>
+        <h2 id="smsBaslik">Telefon Doğrulama</h2>
+
+        <p class="sms-aciklama">
+            <strong th:text="${maskeliTelefon}">05•• ••• •• 67</strong> numaralı telefonunuza gönderilen
+            6 haneli doğrulama kodunu giriniz.
+        </p>
+
+        <div th:if="${otpBilgi}" class="alert alert-success py-2 small text-center" role="alert">
+            <i class="bi bi-check-circle me-1"></i>
+            <span th:text="${otpBilgi}">Yeni doğrulama kodu gönderildi.</span>
+        </div>
+
+        <!-- 1. FORM: Doğrulama Formu -->
+        <form th:action="@{/login/dogrula}" method="post" id="otpForm" novalidate>
+            <!-- Backend'e tek parça gidecek 6 haneli kod -->
+            <input type="hidden" name="kod" id="tamKod"/>
+
+            <!-- Hatalı kod görünümü için hatali sınıfı otomatik eklenir -->
+            <div class="otp-satir" th:classappend="${otpHata != null} ? ' hatali'"
+                 role="group" aria-label="6 haneli doğrulama kodu">
+                <input type="text" class="form-control otp-kutu" maxlength="1" inputmode="numeric"
+                       pattern="[0-9]" placeholder="•" autocomplete="one-time-code" aria-label="1. hane" autofocus
+                       required>
+                <input type="text" class="form-control otp-kutu" maxlength="1" inputmode="numeric"
+                       pattern="[0-9]" placeholder="•" autocomplete="off" aria-label="2. hane" required>
+                <input type="text" class="form-control otp-kutu" maxlength="1" inputmode="numeric"
+                       pattern="[0-9]" placeholder="•" autocomplete="off" aria-label="3. hane" required>
+                <input type="text" class="form-control otp-kutu" maxlength="1" inputmode="numeric"
+                       pattern="[0-9]" placeholder="•" autocomplete="off" aria-label="4. hane" required>
+                <input type="text" class="form-control otp-kutu" maxlength="1" inputmode="numeric"
+                       pattern="[0-9]" placeholder="•" autocomplete="off" aria-label="5. hane" required>
+                <input type="text" class="form-control otp-kutu" maxlength="1" inputmode="numeric"
+                       pattern="[0-9]" placeholder="•" autocomplete="off" aria-label="6. hane" required>
+            </div>
+
+            <!-- Hata mesajı -->
+            <div class="otp-hata" th:if="${otpHata}">
+                <i class="bi bi-exclamation-circle me-1"></i>
+                <span th:text="${otpHata}">Doğrulama kodu hatalı. Lütfen tekrar deneyin.</span>
+            </div>
+
+            <!-- Kalan süre -->
+            <div class="sms-sure">
+                <div class="ust">
+                    <span>Kodun geçerlilik süresi</span>
+                    <b id="sureMetin">--:--</b>
+                </div>
+                <div class="progress" role="progressbar" aria-label="Kalan süre"
+                     id="sureProgress" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" id="sureBar" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="sms-aksiyon">
+                <button type="submit" id="dogrulaBtn" class="btn btn-brand btn-lg">
+                    <i class="bi bi-shield-check me-2"></i>Doğrula
+                </button>
+                <a th:href="@{/login}" class="btn btn-ghost">
+                    <i class="bi bi-arrow-left me-2"></i>Giriş Sayfasına Dön
+                </a>
+            </div>
+        </form>
+
+        <!-- 2. FORM: Tekrar Gönder Formu (Ana formun dışında) -->
+        <div class="sms-tekrar">
+            Kod gelmedi mi?
+            <form th:action="@{/login/dogrula/tekrar}" method="post" class="d-inline">
+                <button type="submit" id="tekrarBtn" class="btn btn-link" disabled>
+                    Tekrar Gönder (<span id="tekrarSureMetin">--:--</span>)
+                </button>
+            </form>
+        </div>
+    </section>
+</main>
+
+<!-- ALT -->
+<footer class="login-footer">
+    <div class="footer-alt border-top-0">
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>© <span id="yil">2026</span> <span th:text="${@kurum.ad}">Örnek Hastane</span>. Tüm hakları saklıdır.</span>
+            <span th:text="${@kurum.web}">www.hastane.com.tr</span>
+        </div>
+    </div>
+</footer>
+
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const kart = document.querySelector('.sms-kart');
+        const kutular = Array.from(document.querySelectorAll('.otp-kutu'));
+        const tamKodInput = document.getElementById('tamKod');
+        const otpForm = document.getElementById('otpForm');
+        const otpSatir = document.querySelector('.otp-satir');
+
+        const sureMetin = document.getElementById('sureMetin');
+        const sureBar = document.getElementById('sureBar');
+        const sureProgress = document.getElementById('sureProgress');
+        const dogrulaBtn = document.getElementById('dogrulaBtn');
+        const tekrarBtn = document.getElementById('tekrarBtn');
+
+        let kalanSaniye = Number(kart.dataset.kalan || 180);
+        const toplamSaniye = Number(kart.dataset.toplam || 180);
+        let tekrarKalan = Number(kart.dataset.tekrar || 60);
+        const loginUrl = kart.dataset.loginUrl || '/login';
+
+        const formatSure = (sn) => {
+            const d = String(Math.floor(sn / 60)).padStart(2, '0');
+            const s = String(sn % 60).padStart(2, '0');
+            return `${d}:${s}`;
+        };
+
+        const birlestir = () => {
+            tamKodInput.value = kutular.map(k => k.value).join('');
+        };
+
+        kutular.forEach((kutu, index) => {
+            kutu.addEventListener('input', (e) => {
+                otpSatir.classList.remove('hatali');
+                const rakam = e.target.value.replace(/\D/g, '');
+                e.target.value = rakam.slice(-1);
+                birlestir();
+
+                if (e.target.value && index < kutular.length - 1) {
+                    kutular[index + 1].focus();
+                }
+            });
+
+            kutu.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !kutu.value && index > 0) {
+                    kutular[index - 1].focus();
+                    kutular[index - 1].value = '';
+                    birlestir();
+                }
+            });
+
+            kutu.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const yapistirilan = (e.clipboardData || window.clipboardData)
+                    .getData('text')
+                    .replace(/\D/g, '')
+                    .slice(0, 6);
+
+                yapistirilan.split('').forEach((karakter, i) => {
+                    if (kutular[i]) {
+                        kutular[i].value = karakter;
+                    }
+                });
+                birlestir();
+                const odakIndex = Math.min(yapistirilan.length, kutular.length - 1);
+                kutular[odakIndex].focus();
+            });
+        });
+
+        otpForm.addEventListener('submit', (e) => {
+            birlestir();
+            if (tamKodInput.value.length !== 6) {
+                e.preventDefault();
+                otpSatir.classList.add('hatali');
+                const bosKutu = kutular.find(k => !k.value) || kutular[0];
+                bosKutu.focus();
+            }
+        });
+
+        const guncelleGenelSure = () => {
+            if (kalanSaniye <= 0) {
+                sureMetin.textContent = '00:00';
+                sureBar.style.width = '0%';
+                sureProgress.setAttribute('aria-valuenow', '0');
+                kutular.forEach(k => k.disabled = true);
+                dogrulaBtn.disabled = true;
+                window.location.href = loginUrl;
+                return;
+            }
+            sureMetin.textContent = formatSure(kalanSaniye);
+            const yuzde = Math.max(0, Math.min(100, Math.round((kalanSaniye / toplamSaniye) * 100)));
+            sureBar.style.width = `${yuzde}%`;
+            sureProgress.setAttribute('aria-valuenow', String(yuzde));
+            kalanSaniye--;
+        };
+
+        const guncelleTekrarSure = () => {
+            if (tekrarKalan <= 0) {
+                tekrarBtn.disabled = false;
+                tekrarBtn.textContent = 'Tekrar Gönder';
+                return;
+            }
+            tekrarBtn.disabled = true;
+            tekrarBtn.textContent = `Tekrar Gönder (${formatSure(tekrarKalan)})`;
+            tekrarKalan--;
+        };
+
+        guncelleGenelSure();
+        guncelleTekrarSure();
+
+        setInterval(() => {
+            guncelleGenelSure();
+            guncelleTekrarSure();
+        }, 1000);
+    });
+</script>
+
+</body>
+</html>

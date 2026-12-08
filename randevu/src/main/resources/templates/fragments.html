@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="bas(baslik)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${baslik} + ' · Hasta Randevu Sistemi'">Web Randevu</title>
+    <link rel="icon" th:href="@{/img/logo.svg}" type="image/svg+xml"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet"/>
+    <link th:href="@{/icons/bootstrap-icons.min.css}" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<!-- Kurum Logo/Kurum Ad/Kullanıcı İsmi/Çıkış -->
+<nav th:fragment="navbar" class="navbar fixed-top app-navbar">
+    <div class="container-fluid px-3 px-lg-4">
+        <div class="nav-grid">
+            <div class="nav-left">
+                <a th:href="@{/randevu}">
+                    <img class="nav-logo" data-kurum-logo th:src="@{/img/logo.svg}" alt="Kurum logosu"/>
+                </a>
+                <button class="btn btn-soft d-lg-none"
+                        type="button"
+                        data-bs-toggle="offcanvas"
+                        data-bs-target="#yanPanel"
+                        aria-controls="yanPanel"
+                        aria-label="Randevularım">
+                    <i class="bi bi-calendar2-week"></i>
+                </button>
+            </div>
+
+            <a th:href="@{/randevu}" style="text-decoration: none;color: #12313a">
+                <div class="nav-title" th:text="${@kurum.ad}">Kurum Adı</div>
+            </a>
+
+            <div class="nav-right">
+                <span class="kullanici d-none d-md-flex">
+                    <span class="avatar-mini" th:text="${adSoyad}"></span>
+                    <span id="kullaniciAd"></span>
+                </span>
+                <form th:action="@{/cikis}" method="post">
+                    <button id="cikisBtn" class="btn btn-outline-danger btn-sm" type="submit">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span class="d-none d-sm-inline ms-1">Çıkış</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Gelecek/Geçmiş Randevular -->
+<div th:fragment="randevuPanel" class="side-wrap">
+    <aside class="offcanvas-lg offcanvas-start" tabindex="-1" id="yanPanel" aria-labelledby="yanPanelBaslik">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold" id="yanPanelBaslik">Randevularım</h5>
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="offcanvas"
+                    data-bs-target="#yanPanel"
+                    aria-label="Kapat">
+            </button>
+        </div>
+
+        <div class="offcanvas-body">
+            <div class="side-panel">
+                <!-- GELECEK RANDEVULAR -->
+                <section class="side-bolum" aria-label="Gelecek randevular">
+                    <h2 class="side-baslik">
+                        <span>
+                            <i class="bi bi-calendar-check me-1"></i> Gelecek Randevular
+                        </span>
+                        <span class="sayi" id="gelecekSayi"
+                              th:text="${gelecek != null ? #lists.size(gelecek) : 0}">0</span>
+                    </h2>
+
+                    <div id="gelecekListe">
+                        <!-- Liste boşsa -->
+                        <div class="bos-durum" th:if="${#lists.isEmpty(gelecek)}">
+                            <i class="bi bi-calendar-x"></i>Yaklaşan randevunuz bulunmuyor.
+                        </div>
+
+                        <button type="button" class="randevu-kart"
+                                th:each="r : ${gelecek}"
+                                th:data-id="${r.randevuId}"
+                                th:data-klinik="${r.klinikAdi}"
+                                th:data-doktor="${r.hekimAdSoyad}"
+                                th:data-kurum="${r.kurumAdi}"
+                                th:data-tarih="${#temporals.format(r.tarih, 'dd MMMM yyyy EEEE')}"
+                                th:data-saat="${#temporals.format(r.baslangic, 'HH:mm')}"
+                                th:data-durum="${r.durum.name()}"
+                                th:data-durum-metin="${r.durum.etiket()}"
+                                th:data-iptal-edilebilir="${r.iptalEdilebilir}">
+                            <span class="tarih-rozet">
+                                <b th:text="${#temporals.format(r.tarih, 'dd')}">15</b>
+                                <small th:text="${#temporals.format(r.tarih, 'MMM')}">May</small>
+                            </span>
+                            <span class="rk-bilgi">
+                                <span class="rk-klinik" th:text="${r.klinikAdi}">Klinik Adı</span>
+                                <span class="rk-doktor" th:text="${r.hekimAdSoyad}">Doktor Adı</span>
+                                <span class="rk-saat">
+                                    <i class="bi bi-clock me-1"></i>
+                                    <span th:text="${#temporals.format(r.baslangic, 'HH:mm') + ' · ' + #temporals.format(r.tarih, 'EEEE')}">09:00 · Cuma</span>
+                                </span>
+                            </span>
+                            <i class="bi bi-chevron-right rk-ok"></i>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- GEÇMİŞ RANDEVULAR -->
+                <section class="side-bolum" aria-label="Geçmiş randevular">
+                    <h2 class="side-baslik">
+                        <span>
+                            <i class="bi bi-clock-history me-1"></i> Geçmiş Randevular
+                        </span>
+                        <span class="sayi" id="gecmisSayi"
+                              th:text="${gecmis != null ? #lists.size(gecmis) : 0}">0</span>
+                    </h2>
+
+                    <div id="gecmisListe">
+                        <!-- Liste boşsa -->
+                        <div class="bos-durum" th:if="${#lists.isEmpty(gecmis)}">
+                            <i class="bi bi-inbox"></i>Geçmiş randevu kaydınız yok.
+                        </div>
+
+                        <!-- Geçmiş randevu kartları (İlk 3'ten sonrasını d-none ile gizler) -->
+                        <button type="button"
+                                class="randevu-kart gecmis"
+                                th:each="r, iterStat : ${gecmis}"
+                                th:data-id="${r.randevuId}"
+                                th:data-klinik="${r.klinikAdi}"
+                                th:data-doktor="${r.hekimAdSoyad}"
+                                th:data-kurum="${r.kurumAdi}"
+                                th:data-tarih="${#temporals.format(r.tarih, 'dd MMMM yyyy EEEE')}"
+                                th:data-saat="${#temporals.format(r.baslangic, 'HH:mm')}"
+                                th:data-durum="${r.durum.name()}"
+                                th:data-durum-metin="${r.durumMetni()}"
+                                th:data-iptal-edilebilir="false"
+                                th:classappend="${iterStat.index >= 3} ? 'd-none'">
+                            <span class="tarih-rozet">
+                                <b th:text="${#temporals.format(r.tarih, 'dd')}">01</b>
+                                <small th:text="${#temporals.format(r.tarih, 'MMM')}">May</small>
+                            </span>
+                            <span class="rk-bilgi">
+                                <span class="rk-klinik" th:text="${r.klinikAdi}">Klinik Adı</span>
+                                <span class="rk-doktor" th:text="${r.hekimAdSoyad}">Doktor Adı</span>
+                                <span class="rk-saat">
+                                    <i class="bi bi-clock me-1"></i>
+                                    <span th:text="${#temporals.format(r.baslangic, 'HH:mm') + ' · ' + #temporals.format(r.tarih, 'EEEE')}">10:00 · Çarşamba</span>
+                                </span>
+                            </span>
+                            <span class="durum-nokta"
+                                  th:classappend="${r.durum.name() == 'GELDI' ? 'durum-tamam' : (r.durum.name() == 'IPTAL' ? 'durum-iptal' : (r.durum.name() == 'GELMEDI' ? 'durum-gelmedi' : 'durum-tamam'))}"
+                                  th:text="${r.durum.name() == 'AKTIF' ? 'Süresi Geçti' : r.durum.etiket()}">Muayene Oldu</span>
+                        </button>
+                    </div>
+
+                    <button type="button"
+                            id="gecmisDaha"
+                            class="btn btn-ghost btn-sm w-100"
+                            th:with="toplam=${gecmis != null ? #lists.size(gecmis) : 0}"
+                            th:classappend="${toplam <= 3} ? 'd-none'"
+                            th:text="'Tümünü göster (' + ${toplam} + ')'">
+                    </button>
+                </section>
+            </div>
+        </div>
+    </aside>
+</div>
+
+<!-- Randevu detay modalı -->
+<div th:fragment="detayModal" class="modal fade" id="detayModal" tabindex="-1" aria-labelledby="detayBaslik"
+     aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="detay-ust d-flex justify-content-between align-items-start">
+                <div>
+                    <small>Randevu Detayı</small>
+                    <h5 id="detayBaslik"></h5>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span id="detayDurum" class="durum-nokta"></span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                            aria-label="Kapat"></button>
+                </div>
+            </div>
+
+            <div class="modal-body px-4 py-3">
+                <dl class="detay-liste" id="detayListe"></dl>
+                <div id="iptalOnay" class="iptal-onay d-none mt-3">
+                    <div class="fw-bold mb-1">
+                        <i class="bi bi-exclamation-triangle me-1"></i>Randevu iptal edilsin mi?
+                    </div>
+                    <div class="small mb-3">
+                        Bu işlem geri alınamaz. Yeniden randevu almanız gerekecektir.
+                    </div>
+                    <form id="iptalForm" th:action="@{/randevu/0/iptal}" method="post" class="d-flex gap-2">
+                        <button type="submit" class="btn btn-danger btn-sm" id="iptalEvet">Evet, İptal Et</button>
+                        <button type="button" class="btn btn-ghost btn-sm" id="iptalVazgec">Vazgeç</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                <button type="button" class="btn btn-outline-danger me-auto d-none" id="iptalBaslat">
+                    <i class="bi bi-x-circle me-1"></i>Randevuyu İptal Et
+                </button>
+                <button type="button" class="btn btn-ghost" data-bs-dismiss="modal">Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Kullanıcı Karşılama -->
+<div th:fragment="hosgeldin" class="hos-kart">
+    <h1>Merhaba, <span th:text="${adSoyad}"></span></h1>
+    <p>Yeni randevu oluşturmak için aşağıdaki adımları takip edin.</p>
+</div>
+
+<!-- Bildirim -->
+<div th:fragment="bildirim" class="bildirim-alani mb-3">
+    <!-- Başarı Mesajı -->
+    <div th:if="${basarili}" class="alert alert-success alert-dismissible fade show d-flex align-items-center shadow-sm"
+         role="alert">
+        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+        <div th:text="${basarili}">İşlem Başarılı</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+
+    <!-- Hata Mesajı -->
+    <div th:if="${hata}" class="alert alert-danger alert-dismissible fade show d-flex align-items-center shadow-sm"
+         role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+        <div th:text="${hata}">Bir hata oluştu.</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+    </div>
+</div>
+
+<!-- Randevu Alma Adımları -->
+<ol th:fragment="stepper(aktifAdim)" class="stepper" aria-label="Randevu adımları">
+    <!-- 1. Adım Klinik -->
+    <li th:class="${aktifAdim > 1} ? 'tamam' : (${aktifAdim == 1} ? 'aktif' : '')">
+        <span class="no">
+            <i th:if="${aktifAdim > 1}" class="bi bi-check-lg"></i>
+            <span th:if="${aktifAdim <= 1}">1</span>
+        </span>
+        <span class="etiket">Klinik</span>
+    </li>
+
+    <!-- 2. Adım Doktor -->
+    <li th:class="${aktifAdim > 2} ? 'tamam' : (${aktifAdim == 2} ? 'aktif' : '')">
+        <span class="no">
+            <i th:if="${aktifAdim > 2}" class="bi bi-check-lg"></i>
+            <span th:if="${aktifAdim <= 2}">2</span>
+        </span>
+        <span class="etiket">Doktor</span>
+    </li>
+
+    <!-- 3. Adım Tarih & Saat -->
+    <li th:class="${aktifAdim > 3} ? 'tamam' : (${aktifAdim == 3} ? 'aktif' : '')">
+        <span class="no">
+            <i th:if="${aktifAdim > 3}" class="bi bi-check-lg"></i>
+            <span th:if="${aktifAdim <= 3}">3</span>
+        </span>
+        <span class="etiket">Tarih &amp; Saat</span>
+    </li>
+
+    <!-- 4. Adım Onay -->
+    <li th:class="${aktifAdim == 4} ? 'aktif' : ''">
+        <span class="no">4</span>
+        <span class="etiket">Onay</span>
+    </li>
+</ol>
+
+<footer th:fragment="footer" class="login-footer">
+    <div class="container py-4">
+        <div class="row g-4">
+            <div class="col-md-5">
+                <div class="footer-baslik">İletişim</div>
+                <ul class="footer-liste">
+                    <li>
+                        <i class="bi bi-geo-alt-fill"></i>
+                        <span th:text="${@kurum.adres}"></span>
+                    </li>
+                    <li>
+                        <i class="bi bi-telephone-fill"></i>
+                        <a href="#" data-kurum-tel>
+                            <span th:text="${@kurum.telefon}"></span>
+                        </a>
+                    </li>
+                    <li>
+                        <i class="bi bi-envelope-fill"></i>
+                        <a href="#" data-kurum-mail>
+                            <span th:text="${@kurum.eposta}"></span>
+                        </a>
+                    </li>
+                    <li>
+                        <i class="bi bi-clock-fill"></i>
+                        <span th:text="${@kurum.calismaSaatleri}"></span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="col-md-7">
+                <div class="footer-baslik">Önemli Uyarılar</div>
+                <div class="uyari-kutu">
+                    <ul>
+                        <li th:each="uyari : ${@kurum.uyarilar}" th:text="${uyari}"></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-alt">
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>©
+                <span id="yil"></span>
+                <span th:text="${@kurum.ad}"></span>. Tüm hakları saklıdır.
+            </span>
+            <span th:text="${@kurum.web}"></span>
+        </div>
+    </div>
+</footer>
+
+<th:block th:fragment="scriptler">
+    <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/randevu.js}"></script>
+</th:block>
+
+</body>
+</html>

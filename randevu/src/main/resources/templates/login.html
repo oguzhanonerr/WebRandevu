@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments.html::bas('Giriş Yap')}">
+</head>
+<body class="login-body">
+<!-- ÜST: Kurum bilgileri -->
+<header class="login-hero">
+    <img
+            class="hero-logo"
+            data-kurum-logo
+            th:src="@{/img/logo.svg}"
+            alt="Kurum logosu"
+    />
+    <h1 class="hero-title" th:text="${@environment.getProperty('kurum.ad')}">Kurum Adı</h1>
+    <p class="hero-sub" th:text="${@environment.getProperty('kurum.alt-baslik')}">Online Randevu Sistemi</p>
+</header>
+
+<!-- ORTA: Giriş formu -->
+<main class="login-main">
+    <section class="login-card" aria-labelledby="girisBaslik">
+        <h2 id="girisBaslik" class="h1">Randevu Sistemine Giriş</h2>
+        <p class="lead-sm">
+            Lütfen kimlik bilgilerinizi eksikzsiz ve doğru giriniz.
+        </p>
+
+        <div id="formHata" class="alert alert-danger d-none py-2 small" role="alert"></div>
+
+        <form th:action="@{/login}" th:object="${loginForm}" th:data-site-key="${recaptchaSiteKey}" method="post"
+              id="girisForm" novalidate autocomplete="off">
+            <div th:if="${#fields.hasAnyErrors()}" class="alert alert-danger py-2 small">
+                <div th:each="e : ${#fields.allErrors()}" th:text="${e}"></div>
+            </div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label for="tc" class="form-label">T.C. Kimlik Numarası</label>
+                    <div class="input-group has-validation">
+                <span class="input-group-text">
+                    <i class="bi bi-person-vcard"></i>
+                </span>
+                        <input
+                                th:field="*{tc}"
+                                type="text"
+                                class="form-control"
+                                id="tc"
+                                inputmode="numeric"
+                                maxlength="11"
+                                placeholder="11 haneli kimlik numaranız"
+                                autocomplete="off"
+                                required
+                        />
+                        <div class="invalid-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label for="telefon" class="form-label">Cep Telefonu</label>
+                    <div class="input-group has-validation">
+                <span class="input-group-text">
+                    <i class="bi bi-telephone"></i>
+                </span>
+                        <input
+                                th:field="*{telefon}"
+                                type="tel"
+                                class="form-control"
+                                id="telefon"
+                                name="telefon"
+                                inputmode="tel"
+                                maxlength="14"
+                                placeholder="05XX XXX XX XX"
+                                autocomplete="off"
+                                required
+                        />
+                        <div class="invalid-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6">
+                    <label for="ad" class="form-label">Ad</label>
+                    <div class="input-group has-validation">
+                <span class="input-group-text">
+                    <i class="bi bi-person"></i>
+                </span>
+                        <input
+                                th:field="*{ad}"
+                                type="text"
+                                class="form-control"
+                                id="ad"
+                                name="ad"
+                                maxlength="50"
+                                placeholder="Adınız"
+                                autocomplete="off"
+                                required
+                        />
+                        <div class="invalid-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6">
+                    <label for="soyad" class="form-label">Soyad</label>
+                    <div class="input-group has-validation">
+                <span class="input-group-text">
+                    <i class="bi bi-person"></i>
+                </span>
+                        <input
+                                th:field="*{soyad}"
+                                type="text"
+                                class="form-control"
+                                id="soyad"
+                                name="soyad"
+                                maxlength="50"
+                                placeholder="Soyadınız"
+                                autocomplete="off"
+                                required
+                        />
+                        <div class="invalid-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label for="dogum" class="form-label">Doğum Tarihi</label>
+                    <div class="input-group has-validation">
+                <span class="input-group-text">
+                    <i class="bi bi-calendar3"></i>
+                </span>
+                        <input
+                                th:field="*{dogumTarih}"
+                                type="date"
+                                class="form-control"
+                                id="dogum"
+                                name="dogum"
+                                min="1900-01-01"
+                                required
+                        />
+                        <div class="invalid-feedback"></div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <!-- Google reCAPTCHA v3 Token'ını taşıyacak gizli girdi -->
+                    <input type="hidden" id="captcha" th:field="*{captcha}"/>
+
+                    <!-- Captcha doğrulaması başarısız olursa (Bot şüphesi vb.) hatanın görüneceği alan -->
+                    <div th:if="${#fields.hasErrors('captcha')}" class="text-danger small mt-1">
+                        <span th:errors="*{captcha}">Güvenlik doğrulaması başarısız oldu.</span>
+                    </div>
+                </div>
+
+                <div class="col-12 d-flex gap-2 pt-1">
+                    <button type="submit" id="girisBtn" class="btn btn-brand btn-lg flex-grow-1">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+                    </button>
+                    <button type="button" id="temizleBtn" class="btn btn-ghost btn-lg">
+                        <i class="bi bi-eraser me-1"></i>Temizle
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+</main>
+
+<!-- ALT: Kurum bilgileri ve uyarılar -->
+<div th:replace="~{fragments.html::footer}"></div>
+
+<!-- Script tag'i içinde @environment yerine ${recaptchaSiteKey} kullanın -->
+<script th:src="'https://www.google.com/recaptcha/api.js?render=' + ${recaptchaSiteKey}"></script>
+
+<script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+
+<script th:src="@{/js/login.js}"></script>
+</body>
+</html>

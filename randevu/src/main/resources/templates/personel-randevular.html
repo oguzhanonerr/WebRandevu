@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{fragments.html::bas('Personel Katılım Takibi')}">
+</head>
+<body>
+
+<nav class="navbar fixed-top app-navbar">
+    <div class="container">
+        <div class="nav-grid">
+            <div class="nav-left">
+                <img th:src="@{/img/logo.png}" onerror="this.style.display='none'" alt="Logo" class="nav-logo">
+            </div>
+            <div class="nav-title">Online Randevu Yönetim Paneli</div>
+            <div class="nav-right">
+                <a th:href="@{/randevu}" class="btn btn-ghost btn-sm d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-arrow-left"></i>
+                    <span class="d-none d-sm-inline">Hasta Ekranı</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<main class="container app-main">
+    <div class="hos-kart">
+        <h1>Günlük Randevu ve Katılım Takibi</h1>
+        <p>Klinik ve hekim seçerek randevu katılım durumlarını (Geldi / Gelmedi) güncelleyebilirsiniz.</p>
+    </div>
+
+    <div th:if="${basarili}" class="alert alert-success d-flex align-items-center gap-2 rounded-4 border-0 shadow-sm mb-3" role="alert">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <span th:text="${basarili}"></span>
+    </div>
+
+    <div th:if="${hata}" class="alert alert-danger d-flex align-items-center gap-2 rounded-4 border-0 shadow-sm mb-3" role="alert">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <span th:text="${hata}"></span>
+    </div>
+
+    <!-- Filtre Paneli -->
+    <section class="panel mb-4">
+        <div class="panel-baslik">
+            <div>
+                <h2>Randevu Filtreleme</h2>
+                <p>Listelemek istediğiniz tarih, klinik ve hekimi seçin.</p>
+            </div>
+        </div>
+
+        <form method="get" th:action="@{/personel/randevular}" class="row g-3">
+            <div class="col-md-4">
+                <label for="tarih" class="form-label">Randevu Tarihi</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
+                    <input id="tarih" type="date" name="tarih" class="form-control"
+                           th:value="${seciliTarih}" onchange="this.form.submit()">
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label for="klinikId" class="form-label">Klinik</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-hospital"></i></span>
+                    <select id="klinikId" name="klinikId" class="form-select" onchange="this.form.submit()">
+                        <option value="">-- Klinik Seçin --</option>
+                        <option th:each="k : ${klinikler}"
+                                th:value="${k.klinikId()}"
+                                th:text="${k.klinikAdi()}"
+                                th:selected="${k.klinikId() == seciliKlinikId}"></option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label for="hekimId" class="form-label">Hekim</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                    <select id="hekimId" name="hekimId" class="form-select"
+                            th:disabled="${hekimler == null}" onchange="this.form.submit()">
+                        <option value="">-- Hekim Seçin --</option>
+                        <option th:each="h : ${hekimler}"
+                                th:value="${h.hekimId()}"
+                                th:text="${(h.unvan() != null ? h.unvan() + ' ' : '') + h.ad() + ' ' + h.soyad()}"
+                                th:selected="${h.hekimId() == seciliHekimId}"></option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <!-- Randevu Listesi Paneli -->
+    <section class="panel" th:if="${randevular != null}">
+        <div class="panel-baslik">
+            <div>
+                <h2>Günlük Randevu Listesi</h2>
+                <p th:text="${#temporals.format(seciliTarih, 'dd MMMM yyyy')} + ' tarihli randevular'"></p>
+            </div>
+            <span class="badge rounded-pill px-3 py-2"
+                  style="background: var(--brand-50); color: var(--brand-700); font-size: .82rem;"
+                  th:text="${#lists.size(randevular)} + ' Kayıt'"></span>
+        </div>
+
+        <div th:if="${#lists.isEmpty(randevular)}" class="bos-durum my-2">
+            <i class="bi bi-calendar-x"></i>
+            Seçilen tarih ve hekim için kayıtlı randevu bulunamadı.
+        </div>
+
+        <div class="table-responsive" th:if="${!#lists.isEmpty(randevular)}">
+            <table class="table align-middle mb-0">
+                <thead>
+                <tr style="border-bottom: 2px solid var(--line); color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em;">
+                    <th>Saat Aralığı</th>
+                    <th>Hekim</th>
+                    <th>Klinik / Kurum</th>
+                    <th>Durum</th>
+                    <th class="text-end">Katılım İşlemi</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${randevular}" style="border-bottom: 1px solid var(--line);">
+                    <td>
+                        <div class="d-inline-flex align-items-center gap-2 fw-bold" style="color: var(--brand-700);">
+                            <i class="bi bi-clock"></i>
+                            <span th:text="${r.baslangic() + ' - ' + r.bitis()}"></span>
+                        </div>
+                    </td>
+                    <td class="fw-semibold" th:text="${r.hekimAdSoyad()}"></td>
+                    <td>
+                        <div class="fw-semibold" th:text="${r.klinikAdi()}"></div>
+                        <small class="text-muted-2" th:text="${r.kurumAdi()}"></small>
+                    </td>
+                    <td>
+                        <span th:switch="${r.durum().name()}">
+                            <span th:case="'AKTIF'" class="durum-nokta durum-aktif">AKTİF</span>
+                            <span th:case="'GELDI'" class="durum-nokta durum-tamam">GELDİ</span>
+                            <span th:case="'GELMEDI'" class="durum-nokta durum-gelmedi">GELMEDİ</span>
+                            <span th:case="'IPTAL'" class="durum-nokta durum-iptal">İPTAL</span>
+                            <span th:case="*" class="durum-nokta" style="background: #e3ecef; color: #6d878f;" th:text="${r.durum()}"></span>
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <div th:if="${r.durum().name() != 'IPTAL'}" class="d-inline-flex gap-2">
+                            <form method="post" th:action="@{/personel/randevular/{id}/katilim(id=${r.randevuId()})}">
+                                <input type="hidden" name="durum" value="GELDI"/>
+                                <input type="hidden" name="klinikId" th:value="${seciliKlinikId}"/>
+                                <input type="hidden" name="hekimId" th:value="${seciliHekimId}"/>
+                                <input type="hidden" name="tarih" th:value="${seciliTarih}"/>
+                                <button type="submit"
+                                        class="btn btn-sm d-inline-flex align-items-center gap-1"
+                                        th:classappend="${r.durum().name() == 'GELDI'} ? 'btn-brand' : 'btn-soft'"
+                                        th:disabled="${r.durum().name() == 'GELDI'}">
+                                    <i class="bi bi-check-lg"></i>
+                                    <span>Geldi</span>
+                                </button>
+                            </form>
+
+                            <form method="post" th:action="@{/personel/randevular/{id}/katilim(id=${r.randevuId()})}">
+                                <input type="hidden" name="durum" value="GELMEDI"/>
+                                <input type="hidden" name="klinikId" th:value="${seciliKlinikId}"/>
+                                <input type="hidden" name="hekimId" th:value="${seciliHekimId}"/>
+                                <input type="hidden" name="tarih" th:value="${seciliTarih}"/>
+                                <button type="submit"
+                                        class="btn btn-sm d-inline-flex align-items-center gap-1"
+                                        th:style="${r.durum().name() == 'GELMEDI'} ? 'background: var(--danger); color: #fff; border-color: var(--danger);' : 'background: #fde8e8; color: #a52a2a; border-color: transparent;'"
+                                        th:disabled="${r.durum().name() == 'GELMEDI'}">
+                                    <i class="bi bi-x-lg"></i>
+                                    <span>Gelmedi</span>
+                                </button>
+                            </form>
+                        </div>
+                        <span th:if="${r.durum().name() == 'IPTAL'}" class="text-muted-2 small">İşlem Yapılamaz</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Henüz hekim seçilmediyse yönlendirme kutusu -->
+    <section class="panel" th:if="${randevular == null}">
+        <div class="bos-durum my-2">
+            <i class="bi bi-funnel"></i>
+            Randevuları görüntülemek için yukarıdan bir <strong>Klinik</strong> ve <strong>Hekim</strong> seçiniz.
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

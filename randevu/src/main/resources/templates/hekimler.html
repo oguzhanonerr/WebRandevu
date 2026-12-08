@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head th:replace="~{fragments.html::bas('Randevu Al')}"></head>
+<body>
+<!-- NAVBAR: sol logo · orta kurum adı · sağ çıkış -->
+<div th:replace="~{fragments.html ::navbar}"></div>
+
+<main class="app-main container-fluid px-3 px-lg-4">
+    <div class="row g-4">
+        <!-- SOL: Sabit randevu paneli (mobilde açılır panel) -->
+        <div class="col-lg-4 col-xl-3">
+            <div th:replace="~{fragments.html :: randevuPanel}"></div>
+        </div>
+
+        <!-- ORTA: Ana alan -->
+        <div class="col-lg-8 col-xl-9" id="anaAlan">
+
+            <div th:replace="~{fragments.html ::hosgeldin}"></div>
+            <div th:replace="~{fragments.html::bildirim}"></div>
+
+            <ol th:replace="~{fragments.html :: stepper(2)}"></ol>
+
+            <!-- ADIM 2: Doktor -->
+            <section class="panel d-adim" id="adim2" aria-labelledby="a2b">
+                <div class="panel-baslik">
+                    <div>
+                        <h2 id="a2b">Doktor Seçin</h2>
+                        <p id="a2alt"
+                           th:text="${klinik != null ? klinik.klinikAdi + ' kliniğindeki doktorlar.' : 'Seçtiğiniz klinikteki doktorlar.'}">
+                            Seçtiğiniz klinikteki doktorlar.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Hekimlerin Sıralandığı Grid -->
+                <div id="doktorGrid" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+
+                    <!-- Hekim yoksa gösterilecek mesaj -->
+                    <div class="col-12" th:if="${#lists.isEmpty(hekimler)}">
+                        <div class="bos-durum">
+                            <i class="bi bi-person-x"></i>Bu klinikte şu anda aktif randevu verilebilen doktor
+                            bulunmuyor.
+                        </div>
+                    </div>
+
+                    <!-- Hekim Kartları Döngüsü -->
+                    <div class="col" th:each="h : ${hekimler}">
+                        <!-- Doğrudan hekimin takvim URL'sine yönlendirir -->
+                        <a th:href="@{/hekim/{id}(id=${h.hekimId()})}" class="text-decoration-none"
+                           style="color: #64838c">
+                            <button type="button" class="doktor-kart w-100 text-start">
+                                <span class="avatar"
+                                      th:text="${#strings.substring(h.ad,0,1) + #strings.substring(h.soyad,0,1)}">AY</span>
+                                <span class="doktor-bilgi">
+                                    <div class="doktor-ad"
+                                         th:text="${(h.unvan != null ? h.unvan + ' ' : '') + h.ad + ' ' + h.soyad}">Dr. Ahmet Yılmaz</div>
+                                    <div class="doktor-uzm" th:text="${h.klinikAdi}">Klinik Adı</div>
+                                 </span>
+                                <span class="btn btn-soft btn-sm ms-auto">Tarih & Saat Seç
+                                    <i class="bi bi-arrow-right ms-1"></i>
+                                </span>
+                            </button>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="alt-aksiyon mt-4">
+                    <a th:href="@{/randevu}" class="btn btn-ghost">
+                        <i class="bi bi-arrow-left me-1"></i>Klinik Seçimine Dön
+                    </a>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments.html::detayModal}"></div>
+
+<div th:replace="~{fragments.html::scriptler}"></div>
+
+</body>
+</html>

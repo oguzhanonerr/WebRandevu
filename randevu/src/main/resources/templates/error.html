@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${baslik ?: (error ?: 'Hata')}">Hata</title>
+    <link rel="icon" th:href="@{/img/logo.svg}" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link th:href="@{/css/bootstrap.min.css}" rel="stylesheet">
+    <link th:href="@{/icons/bootstrap-icons.min.css}" rel="stylesheet">
+    <link th:href="@{/css/app.css}" rel="stylesheet">
+</head>
+<body class="login-body">
+
+<!-- ÜST: Kurum bilgileri -->
+<header class="login-hero">
+    <img class="hero-logo" th:src="@{/img/logo.svg}" alt="Kurum logosu">
+    <h1 class="hero-title" th:text="${@kurum.ad}">Örnek Hastane</h1>
+    <p class="hero-sub" th:text="${@kurum.altBaslik}">Web Randevu Sistemi</p>
+</header>
+
+<!-- ORTA: Hata kartı -->
+<main class="login-main" th:with="aktifKod=${kod ?: (status ?: 500)}">
+    <section class="login-card hata-kart"
+             th:attr="data-ton=${aktifKod == 404 ? 'bilgi' : (aktifKod == 400 or aktifKod == 403 ? 'uyari' : 'hata')}">
+
+        <div class="hata-ikon" aria-hidden="true">
+            <i class="bi"
+               th:classappend="${aktifKod == 404} ? 'bi-compass' : (${aktifKod == 400 or aktifKod == 403} ? 'bi-exclamation-triangle' : 'bi-bug')"></i>
+        </div>
+
+        <p class="hata-kod" th:text="${aktifKod}">404</p>
+        <h2 class="hata-baslik" th:text="${baslik ?: (aktifKod == 404 ? 'Sayfa bulunamadı' : (aktifKod == 400 ? 'Geçersiz istek' : 'Sistem hatası'))}">Sayfa bulunamadı</h2>
+        <p class="hata-aciklama" th:text="${mesaj ?: 'İşleminiz sırasında beklenmeyen bir hata oluştu.'}">Aradığınız sayfa taşınmış, kaldırılmış ya da adres hatalı yazılmış olabilir.</p>
+
+        <div class="hata-aksiyon">
+            <a class="btn btn-brand btn-lg" th:href="@{/}"><i class="bi bi-house-door me-2"></i>Ana Sayfaya Dön</a>
+            <a class="btn btn-soft btn-lg" href="javascript:location.reload()"><i class="bi bi-arrow-repeat me-2"></i>Tekrar Dene</a>
+        </div>
+    </section>
+</main>
+
+<!-- ALT: Kurum iletişim -->
+<footer class="login-footer">
+    <div class="container py-4">
+        <div class="footer-baslik text-center">İletişim</div>
+        <ul class="footer-liste d-flex flex-wrap justify-content-center column-gap-4 mb-0">
+            <li th:if="${kurum != null and kurum.telefon != null}">
+                <i class="bi bi-telephone-fill"></i>
+                <a th:href="'tel:' + ${kurum.telefonHref}" th:text="${kurum.telefon}">0 (242) 000 00 00</a>
+            </li>
+            <li th:if="${kurum != null and kurum.eposta != null}">
+                <i class="bi bi-envelope-fill"></i>
+                <a th:href="'mailto:' + ${kurum.eposta}" th:text="${kurum.eposta}">hastane@hastanesi</a>
+            </li>
+            <li th:if="${kurum != null and kurum.calismaSaatleri != null}">
+                <i class="bi bi-clock-fill"></i>
+                <span th:text="${kurum.calismaSaatleri}">08.30 - 17.00</span>
+            </li>
+        </ul>
+    </div>
+    <div class="footer-alt">
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>© <span id="yil">2026</span> <span th:text="${kurum != null ? kurum.ad : ''}">Örnek Hastane</span>. Tüm hakları saklıdır.</span>
+            <span th:text="${kurum != null ? kurum.web : ''}">www.hastane.com.tr</span>
+        </div>
+    </div>
+</footer>
+
+<script>
+    document.getElementById('yil').textContent = new Date().getFullYear();
+</script>
+
+</body>
+</html>
